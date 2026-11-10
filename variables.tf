@@ -93,6 +93,16 @@ variable "behaviours" {
     condition     = alltrue([for b in var.behaviours : b.min_ttl <= b.default_ttl && b.default_ttl <= b.max_ttl])
     error_message = "every behaviours[] entry's TTLs must satisfy min_ttl <= default_ttl <= max_ttl."
   }
+
+  validation {
+    condition     = length(var.behaviours) >= 1
+    error_message = "behaviours must contain at least 1 entry: behaviours[0].origin_id names the second CloudFront origin (buckets[1])."
+  }
+
+  validation {
+    condition     = alltrue([for b in var.behaviours : b.origin_id == var.behaviours[0].origin_id])
+    error_message = "every behaviours[].origin_id must equal behaviours[0].origin_id: only two origins exist (default_behaviour.origin_id and behaviours[0].origin_id)."
+  }
 }
 
 variable "price_class" {
@@ -208,11 +218,12 @@ variable "policy_name" {
 }
 
 variable "viewer_certificate" {
-  description = "CloudFront viewer certificate configuration: use the CloudFront default certificate, or set acm_certificate_arn for a custom domain. minimum_protocol_version only takes effect when acm_certificate_arn is set -- CloudFront ignores it for the default certificate."
+  description = "CloudFront viewer certificate configuration: use the CloudFront default certificate, or set acm_certificate_arn for a custom domain (ssl_support_method defaults to sni-only). minimum_protocol_version only takes effect when acm_certificate_arn is set -- CloudFront ignores it for the default certificate and negotiates down to TLSv1, so the default does NOT enforce a TLS 1.2 floor; supply a custom certificate for that."
   type = object({
     cloudfront_default_certificate = bool
     minimum_protocol_version       = string
     acm_certificate_arn            = optional(string)
+    ssl_support_method             = optional(string, "sni-only")
   })
   default = {
     cloudfront_default_certificate = true
@@ -229,6 +240,11 @@ variable "viewer_certificate" {
 variable "kms_key" {
   description = "KMS key resource used to encrypt the logging S3 bucket via SSE-KMS."
   sensitive   = true
+
+  validation {
+    condition     = can(var.kms_key.id)
+    error_message = "kms_key must be an object with an id attribute, e.g. an aws_kms_key resource."
+  }
 }
 
 variable "custom_error_responses" {

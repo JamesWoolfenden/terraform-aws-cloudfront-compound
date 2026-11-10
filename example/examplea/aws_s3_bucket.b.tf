@@ -1,6 +1,6 @@
 resource "aws_s3_bucket" "b" {
   # holden:ignore:HLD_AWS_144: access logging not required for this example bucket, same as checkov:skip=CKV_AWS_18 above
-  # holden:ignore:HLD_AWS_153: lifecycle managed externally, same as checkov:skip=CKV2_AWS_61 above
+  # holden:ignore:HLD_AWS_310: static-site CloudFront origin bucket; Object Lock can only be set at bucket creation and isn't suited to content that is overwritten on deploy
   bucket = var.bucket_name
 
   lifecycle {
@@ -33,7 +33,23 @@ resource "aws_s3_bucket_versioning" "b" {
     mfa_delete = "Disabled"
   }
 }
-resource "aws_s3_bucket_acl" "b" {
-  bucket = aws_s3_bucket.b.bucket
-  acl    = "private"
+
+resource "aws_s3_bucket_lifecycle_configuration" "b" {
+  # holden:ignore:HLD_AWS_384: current objects are the live website content and must not expire or transition; only noncurrent versions are bounded here
+  bucket = aws_s3_bucket.b.id
+
+  rule {
+    id     = "expire-noncurrent-versions"
+    status = "Enabled"
+
+    filter {}
+
+    abort_incomplete_multipart_upload {
+      days_after_initiation = 7
+    }
+
+    noncurrent_version_expiration {
+      noncurrent_days = 30
+    }
+  }
 }

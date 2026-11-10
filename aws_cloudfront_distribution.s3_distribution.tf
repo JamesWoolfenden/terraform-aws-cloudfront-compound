@@ -1,6 +1,7 @@
 # tfsec:ignore:AWS045
 resource "aws_cloudfront_distribution" "s3_distribution" {
   # holden:ignore:HLD_TF_063: the dynamic origin/ordered_cache_behavior/custom_error_response blocks and nested forwarded_values/cookies reflect aws_cloudfront_distribution's own required nested shape, not accidental complexity added by this module
+  # holden:ignore:HLD_AWS_305: the distribution fronts a fixed pair of static-site S3 buckets wired as separate behaviours; a primary/secondary origin group is not part of this module's design
   # holden:ignore:HLD_AWS_024: WAF disabled by design, same as checkov:skip=CKV_AWS_68/CKV2_AWS_47 below
 
   dynamic "origin" {
@@ -90,6 +91,7 @@ resource "aws_cloudfront_distribution" "s3_distribution" {
   viewer_certificate {
     cloudfront_default_certificate = var.viewer_certificate.cloudfront_default_certificate
     acm_certificate_arn            = var.viewer_certificate.acm_certificate_arn
+    ssl_support_method             = local.ssl_support_method
     minimum_protocol_version       = var.viewer_certificate.minimum_protocol_version
   }
 

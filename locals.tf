@@ -1,4 +1,7 @@
 locals {
+  # ssl_support_method is only valid alongside a custom certificate
+  ssl_support_method = var.viewer_certificate.acm_certificate_arn != null ? var.viewer_certificate.ssl_support_method : null
+
   origins = [{
     origin_read_timeout    = null
     domain_name            = var.buckets[0].bucket_regional_domain_name
